@@ -1,48 +1,38 @@
-# Mimalloc Rust
+# mold-mimalloc
 
-[![Latest Version]][crates.io] [![Documentation]][docs.rs]
-
-A drop-in global allocator wrapper around the [mimalloc](https://github.com/microsoft/mimalloc) allocator.
-Mimalloc is a general purpose, performance oriented allocator built by Microsoft.
+This crate packages the [upstream Rust bindings for mimalloc](https://github.com/microsoft/mimalloc/tree/main3/contrib/rust)
+for the [mold linker](https://github.com/rui314/mold). Both `mold-mimalloc` and
+`mold-mimalloc-sys` use the version number of the bundled mimalloc release.
+The `-sys` crate includes the C sources, so building requires a C compiler.
 
 ## Usage
 
+```toml
+[dependencies]
+mimalloc = { package = "mold-mimalloc", version = "3" }
+```
+
 ```rust
-use mimalloc::MiMalloc;
-
 #[global_allocator]
-static GLOBAL: MiMalloc = MiMalloc;
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 ```
 
-## Requirements
+See the [upstream README](https://github.com/microsoft/mimalloc/tree/main3/contrib/rust#options)
+for build features, runtime options and the heap and arena APIs.
 
-A __C__ compiler is required for building [mimalloc](https://github.com/microsoft/mimalloc) with cargo.
+## Updating the packages
 
-## Usage with secure mode
+The `sys/mimalloc` submodule supplies both the Rust bindings and the C sources.
+Choose a release tag and run the following from the repository root.
 
-Using secure mode adds guard pages,
-randomized allocation, encrypted free lists, etc. The performance penalty is usually
-around 10% according to [mimalloc](https://github.com/microsoft/mimalloc)
-own benchmarks.
-
-To enable secure mode, put in `Cargo.toml`:
-
-```ini
-[dependencies]
-mimalloc = { version = "*", features = ["secure"] }
+```sh
+git submodule update --init
+git -C sys/mimalloc fetch --tags
+git -C sys/mimalloc switch --detach v3.7.2
+./update.sh
+cargo test --workspace
+cargo package --workspace --allow-dirty
 ```
 
-## Usage with v2
-
-By default this library uses mimalloc `v3`.
-To use MiMalloc `v2`, write in `Cargo.toml`:
-
-```ini
-[dependencies]
-mimalloc = { version = "*", features = ["v2"] }
-```
-
-[crates.io]: https://crates.io/crates/mimalloc
-[Latest Version]: https://img.shields.io/crates/v/mimalloc.svg
-[Documentation]: https://docs.rs/mimalloc/badge.svg
-[docs.rs]: https://docs.rs/mimalloc
+Review the changes, including the submodule revision, and commit them together.
+Publish `mold-mimalloc-sys` first. The wrapper depends on that exact version.
